@@ -1466,9 +1466,9 @@ var qrcode = function() {
       for (var i = 0; i < s.length; i += 1) {
         var c = s.charAt(i);
         switch(c) {
-        case '<': escaped += '<'; break;
-        case '>': escaped += '>'; break;
-        case '&': escaped += '&'; break;
+        case '<': escaped += '&lt;'; break;
+        case '>': escaped += '&gt;'; break;
+        case '&': escaped += '&amp;'; break;
         case '"': escaped += '"'; break;
         default : escaped += c; break;
         }
@@ -3446,8 +3446,8 @@ var qrcode = function() {
   function $(id) { return document.getElementById(id); }
   function escapeHtml(s) {
     return String(s == null ? "" : s)
-      .replace(/&/g, "&").replace(/</g, "<")
-      .replace(/>/g, ">").replace(/"/g, """);
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, """);
   }
   function trim(s) { return String(s == null ? "" : s).trim(); }
   function hasValue(s) { return trim(s) !== ""; }
@@ -4058,7 +4058,7 @@ var qrcode = function() {
   }
 
   function xmlEscape(s) {
-    return String(s == null ? "" : s).replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">").replace(/"/g, """);
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, """);
   }
 
   function buildExcelXml() {
