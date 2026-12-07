@@ -3240,6 +3240,7 @@ var qrcode = function() {
     }
   };
 
+  const AGENT_PINS = { "David Maas": "1234", "Jamil Bazzy": "1234" };
   const DEFAULT_PIN = "1234";
   const STORAGE_KEYS = {
     config: "ohr_config_v1",
@@ -4263,6 +4264,23 @@ var qrcode = function() {
     }).join("");
   }
 
+  function acceptedPins() {
+    const out = [];
+    function add(p) {
+      p = String(p || "");
+      if (!p || p === "JAMIL_PIN_PLACEHOLDER") return;
+      if (out.indexOf(p) === -1) out.push(p);
+    }
+    Object.keys(AGENT_PINS).forEach(function (name) { add(AGENT_PINS[name]); });
+    add(DEFAULT_PIN);
+    add(pin);
+    return out;
+  }
+
+  function pinMatches(entered) {
+    return acceptedPins().indexOf(entered) !== -1;
+  }
+
   function handlePinKey(key) {
     $("pin-error").textContent = "";
     if (key === "Clear") { pinBuffer = ""; renderPinDots(); return; }
@@ -4270,11 +4288,11 @@ var qrcode = function() {
     if (pinBuffer.length >= 12) return;
     pinBuffer += key;
     renderPinDots();
-    if (pinBuffer.length === pin.length) tryPin();
+    if (acceptedPins().some(function (p) { return p.length === pinBuffer.length; })) tryPin();
   }
 
   function tryPin() {
-    if (pinBuffer === pin) {
+    if (pinMatches(pinBuffer)) {
       pinBuffer = "";
       renderPinDots();
       adminUnlocked = true;
@@ -4849,7 +4867,7 @@ var qrcode = function() {
       const current = $("pin-current").value;
       const next = $("pin-new").value;
       const confirmPin = $("pin-confirm").value;
-      if (current !== pin) return toast("Current PIN is incorrect");
+      if (!pinMatches(current)) return toast("Current PIN is incorrect");
       if (!/^\d{4,12}$/.test(next)) return toast("New PIN must be 4 to 12 digits");
       if (next !== confirmPin) return toast("New PIN and confirmation do not match");
       pin = next;
