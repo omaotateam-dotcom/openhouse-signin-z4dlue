@@ -9,6 +9,15 @@
   <meta name="apple-mobile-web-app-title" content="Open House">
   <meta name="theme-color" content="#102A43">
   <title>Open House Sign In - 167 Queens Crossing</title>
+  <script>
+    (function () {
+      function setH() { document.documentElement.style.setProperty("--app-h", window.innerHeight + "px"); }
+      setH();
+      window.addEventListener("resize", setH);
+      window.addEventListener("orientationchange", function () { setTimeout(setH, 250); });
+      window.addEventListener("pageshow", setH);
+    })();
+  </script>
   <style>
     :root {
       --navy: #102A43;
@@ -40,13 +49,13 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       font-size: 18px; line-height: 1.45;
     }
-    body { min-height: 100dvh; min-height: 100vh; overscroll-behavior: none; }
+    body { min-height: 100vh; min-height: 100dvh; min-height: var(--app-h, 100dvh); overscroll-behavior: none; }
     button, input, select, textarea { font-family: inherit; font-size: 16px; }
     button { cursor: pointer; }
     h1, h2, h3, .serif { font-family: Georgia, "Times New Roman", Times, serif; font-weight: 500; }
     .app {
-      min-height: 100dvh; min-height: 100vh;
-      height: 100dvh; height: 100vh;
+      min-height: 100vh; min-height: 100dvh; min-height: var(--app-h, 100dvh);
+      height: 100vh; height: 100dvh; height: var(--app-h, 100dvh);
       display: flex; flex-direction: column;
       overflow: hidden;
       padding: calc(16px + var(--safe-t)) calc(20px + var(--safe-r)) calc(16px + var(--safe-b)) calc(20px + var(--safe-l));
@@ -578,7 +587,26 @@
     #screen-welcome > * { flex-shrink: 0; }
     #screen-welcome .brand-header { overflow: hidden; }
     #screen-welcome .welcome-hero { margin-top: 0; }
-  </style>
+  
+    /* ohfix: phone-friendly agent login, export sheet, share link tab */
+    button, .tab, .choice { touch-action: manipulation; }
+    #btn-admin-entry {
+      color: var(--navy); background: #fff; border: 1.5px solid var(--navy); border-radius: 999px;
+      min-height: 44px; padding: 10px 26px; font-size: 0.85rem; font-weight: 700; letter-spacing: 0.1em;
+    }
+    #ohr-export-sheet { position: fixed; inset: 0; z-index: 9999; background: rgba(16,42,67,0.72); display: flex; align-items: flex-end; justify-content: center; }
+    #ohr-export-sheet .ohr-card { background: #fff; width: 100%; max-width: 520px; max-height: 92vh; max-height: 92dvh; overflow-y: auto; -webkit-overflow-scrolling: touch;
+      border-radius: 16px 16px 0 0; padding: 18px 18px calc(18px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; color: var(--navy); }
+    #ohr-export-sheet h3 { margin: 0 0 4px; font-size: 1.2rem; }
+    #ohr-export-sheet p { margin: 0 0 12px; font-size: 0.9rem; color: var(--muted); }
+    #ohr-export-sheet .ohr-btns { display: grid; gap: 10px; margin-bottom: 12px; }
+    #ohr-export-sheet textarea { width: 100%; min-height: 120px; font-size: 16px; font-family: Menlo, monospace; border: 1px solid var(--line-dark); border-radius: 8px; padding: 8px; box-sizing: border-box; }
+    .share-row { border: 1px solid var(--line-dark); border-radius: 10px; padding: 12px; margin: 0 0 12px; background: #fff; }
+    .share-row strong { display: block; color: var(--navy); }
+    .share-row input { width: 100%; font-size: 16px; padding: 10px; border: 1px solid var(--line-dark); border-radius: 8px; margin: 8px 0; box-sizing: border-box; }
+    .share-qr { text-align: center; margin: 8px 0 16px; }
+    .share-qr img { width: 200px; height: 200px; }
+</style>
 </head>
 <body>
   <div class="app">
@@ -785,8 +813,10 @@
         <button type="button" class="tab active" data-tab="visitors">Visitors</button>
         <button type="button" class="tab" data-tab="property">Property</button>
         <button type="button" class="tab" data-tab="agent">Agent and PIN</button>
+        <button type="button" class="tab" data-tab="share">Share link</button>
       </div>
       <div class="admin-section active" id="tab-visitors">
+        <p class="hint" id="ios-hint" style="display:none;margin:10px 0 0">On iPhone and iPad, Save leads opens a sheet: tap Share or Save to Files, Email, Copy, or Download.</p>
         <div class="note-box">Visitor sign-ins and their questions stay in this browser window's localStorage, even if you refresh the page. Nothing is uploaded or emailed. <strong>Save leads to this computer</strong> downloads a CSV of leads for the <strong>active</strong> property into your Downloads folder (your browser puts it there automatically). Use <strong>Save all properties</strong> if you hosted more than one open house in this file. The file is named like Open House Leads 2026-12-13.csv.</div>
         <div class="admin-actions">
           <button type="button" class="btn btn-save-mac" id="btn-save-leads-mac">Save leads to this computer</button>
@@ -814,6 +844,10 @@
           <div id="property-list"></div>
         </div>
         <div id="property-editor" class="hidden"></div>
+      </div>
+      <div class="admin-section" id="tab-share">
+        <div class="note-box">This is the web link for these sign-in sheets. Copy it, text it, or scan the code on another phone or tablet. Have guests sign in on <strong>your</strong> device, because sign-ins are saved only on the device and browser where they are entered. The Home Screen icon and Safari keep separate lists, so check leads in the same place you signed people in.</div>
+        <div id="share-body"></div>
       </div>
       <div class="admin-section" id="tab-agent">
         <form id="agent-form" class="admin-form"></form>
@@ -1432,10 +1466,10 @@ var qrcode = function() {
       for (var i = 0; i < s.length; i += 1) {
         var c = s.charAt(i);
         switch(c) {
-        case '<': escaped += '&lt;'; break;
-        case '>': escaped += '&gt;'; break;
-        case '&': escaped += '&amp;'; break;
-        case '"': escaped += '&quot;'; break;
+        case '<': escaped += '<'; break;
+        case '>': escaped += '>'; break;
+        case '&': escaped += '&'; break;
+        case '"': escaped += '"'; break;
         default : escaped += c; break;
         }
       }
@@ -3412,8 +3446,8 @@ var qrcode = function() {
   function $(id) { return document.getElementById(id); }
   function escapeHtml(s) {
     return String(s == null ? "" : s)
-      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      .replace(/&/g, "&").replace(/</g, "<")
+      .replace(/>/g, ">").replace(/"/g, """);
   }
   function trim(s) { return String(s == null ? "" : s).trim(); }
   function hasValue(s) { return trim(s) !== ""; }
@@ -3998,7 +4032,7 @@ var qrcode = function() {
       return false;
     }
     downloadFile(macLeadsFilename(mode), "text/csv;charset=utf-8", buildCsv(list));
-    toast("Saved to your Downloads folder");
+    toast(isIOSLike() ? "Leads ready. Tap Share, Email, or Copy." : "Saved to your Downloads folder");
     return true;
   }
 
@@ -4024,7 +4058,7 @@ var qrcode = function() {
   }
 
   function xmlEscape(s) {
-    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    return String(s == null ? "" : s).replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">").replace(/"/g, """);
   }
 
   function buildExcelXml() {
@@ -4040,17 +4074,6 @@ var qrcode = function() {
       "<Workbook xmlns=\"urn:schemas-microsoft-com:office:spreadsheet\" xmlns:o=\"urn:schemas-microsoft-com:office:office\" xmlns:x=\"urn:schemas-microsoft-com:office:excel\" xmlns:ss=\"urn:schemas-microsoft-com:office:spreadsheet\">" +
       "<Styles><Style ss:ID=\"header\"><Font ss:Bold=\"1\"/></Style></Styles>" +
       "<Worksheet ss:Name=\"Open House Leads\"><Table>" + rows.join("") + "</Table></Worksheet></Workbook>";
-  }
-
-  function downloadFile(filename, mime, content) {
-    const blob = new Blob([content], { type: mime });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 400);
   }
 
   function updatePrivacyUI() {
@@ -4210,10 +4233,168 @@ var qrcode = function() {
     }
   }
 
+  // ---- ohfix: iPhone-safe export, share link ----
+  function isIOSLike() {
+    return /iPad|iPhone|iPod/.test(navigator.userAgent || "") ||
+      ((navigator.platform || "") === "MacIntel" && (navigator.maxTouchPoints || 0) > 1);
+  }
+
+  function triggerDownload(filename, mime, content) {
+    const blob = new Blob([content], { type: mime });
+    if (navigator.msSaveBlob) { navigator.msSaveBlob(blob, filename); return; }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.style.display = "none";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 4000);
+  }
+
+  function copyText(text, done) {
+    function fallback() {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.cssText = "position:fixed;top:0;left:0;opacity:0;font-size:16px";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try { ta.setSelectionRange(0, text.length); } catch (e) {}
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) {}
+      ta.remove();
+      done(ok);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }).catch(fallback);
+    } else { fallback(); }
+  }
+
+  function closeExportSheet() {
+    const old = document.getElementById("ohr-export-sheet");
+    if (old) old.remove();
+  }
+
+  function showExportSheet(filename, mime, content, asText) {
+    closeExportSheet();
+    const text = String(content).replace(/^\uFEFF/, "");
+    const wrap = document.createElement("div");
+    wrap.id = "ohr-export-sheet";
+    wrap.innerHTML = '<div class="ohr-card"><h3>Leads ready</h3><p>' + escapeHtml(filename) +
+      '</p><div class="ohr-btns"></div>' +
+      (asText ? '<p>Or press and hold in the box below, Select All, and Copy.</p><textarea readonly id="ohr-export-text"></textarea>' : '') +
+      '</div>';
+    const btns = wrap.querySelector(".ohr-btns");
+    function add(label, cls, fn) {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "btn " + cls; b.textContent = label;
+      b.addEventListener("click", fn);
+      btns.appendChild(b);
+      return b;
+    }
+    let file = null;
+    try { file = new File([content], filename, { type: mime }); } catch (e) {}
+    if (file && navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
+      add("Share or Save to Files", "btn-save-mac", function () {
+        navigator.share({ files: [file], title: filename }).catch(function () {});
+      });
+    }
+    if (asText) {
+      add("Email these leads", "btn-gold", function () {
+        window.location.href = "mailto:?subject=" + encodeURIComponent(filename.replace(/\.csv$/i, "")) +
+          "&body=" + encodeURIComponent(text);
+      });
+      add("Copy all leads", "btn-secondary", function () {
+        copyText(text, function (ok) { toast(ok ? "Copied. Paste into Notes or Mail." : "Press and hold the box to copy."); });
+      });
+    }
+    add("Download file", "btn-secondary", function () { triggerDownload(filename, mime, content); });
+    add("Close", "btn-secondary", closeExportSheet);
+    wrap.addEventListener("click", function (e) { if (e.target === wrap) closeExportSheet(); });
+    document.body.appendChild(wrap);
+    if (asText) {
+      const ta = document.getElementById("ohr-export-text");
+      ta.value = text;
+      ta.addEventListener("focus", function () { ta.select(); try { ta.setSelectionRange(0, text.length); } catch (e) {} });
+    }
+  }
+
+  function downloadFile(filename, mime, content) {
+    if (isIOSLike() || /(?:\?|&)sheet=1(?:&|$)/.test(location.search)) {
+      showExportSheet(filename, mime, content, /csv/i.test(mime));
+    } else {
+      triggerDownload(filename, mime, content);
+    }
+  }
+
+  const SHEET_LINKS = [
+    ["burgoyne.html", "3327 Burgoyne Dr, Dayton (Dec 6)"],
+    ["miami-village.html", "2436 Miami Village Dr, Miamisburg (Dec 12)"],
+    ["queens-crossing.html", "167 Queens Crossing, Washington Twp (Dec 13)"]
+  ];
+  const HOSTED_BASE = "https://raw.githack.com/omaotateam-dotcom/openhouse-signin-z4dlue/main/";
+
+  function sheetBaseUrl() {
+    if (/^https?:$/.test(location.protocol)) return location.href.split("#")[0].split("?")[0].replace(/[^\/]*$/, "");
+    return HOSTED_BASE;
+  }
+  function currentSheetUrl() {
+    if (/^https?:$/.test(location.protocol)) return location.href.split("#")[0].split("?")[0];
+    return "";
+  }
+
+  function renderShare() {
+    const box = $("share-body");
+    if (!box) return;
+    const base = sheetBaseUrl();
+    const cur = currentSheetUrl();
+    let html = "";
+    if (!cur) {
+      html += '<div class="note-box">This copy is open from a file, so it has no web address of its own. Open the sheet from its hosted link on your phone to share it.</div>';
+    } else {
+      html += '<div class="share-row"><strong>This sheet</strong><input type="text" readonly id="share-cur" value="' + escapeHtml(cur) + '">' +
+        '<div class="admin-actions" style="margin:0"><button type="button" class="btn btn-gold" data-copy="share-cur">Copy link</button>' +
+        '<button type="button" class="btn btn-secondary" data-share="share-cur">Share link</button></div></div>' +
+        '<div class="share-qr" id="share-qr"></div>';
+    }
+    html += '<h3 style="margin:8px 0 10px;color:var(--navy)">All sign-in sheets</h3>';
+    SHEET_LINKS.forEach(function (it, i) {
+      const u = base + it[0];
+      html += '<div class="share-row"><strong>' + escapeHtml(it[1]) + '</strong><input type="text" readonly id="share-l' + i + '" value="' + escapeHtml(u) + '">' +
+        '<div class="admin-actions" style="margin:0"><button type="button" class="btn btn-secondary" data-copy="share-l' + i + '">Copy link</button>' +
+        '<button type="button" class="btn btn-secondary" data-share="share-l' + i + '">Share link</button></div></div>';
+    });
+    box.innerHTML = html;
+    if (cur) {
+      try {
+        const qr = qrcode(0, "M"); qr.addData(cur); qr.make();
+        $("share-qr").innerHTML = qr.createImgTag(5, 4) + '<div class="hint">Scan to open this sheet on another device</div>';
+      } catch (e) {}
+    }
+    box.querySelectorAll("[data-copy]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        const inp = $(b.getAttribute("data-copy"));
+        copyText(inp.value, function (ok) {
+          if (!ok) { inp.focus(); inp.select(); try { inp.setSelectionRange(0, inp.value.length); } catch (e) {} }
+          toast(ok ? "Link copied" : "Press and hold the link, then tap Copy");
+        });
+      });
+    });
+    box.querySelectorAll("[data-share]").forEach(function (b) {
+      if (!navigator.share) { b.style.display = "none"; return; }
+      b.addEventListener("click", function () {
+        navigator.share({ title: "Open house sign-in", url: $(b.getAttribute("data-share")).value }).catch(function () {});
+      });
+    });
+  }
+
   function renderAdmin() {
     renderVisitorList();
     renderPropertyManager();
     renderAgentForm();
+    renderShare();
   }
 
   function renderVisitorList() {
@@ -4718,7 +4899,7 @@ var qrcode = function() {
       if (!list.length) { toast("No leads for the active property yet."); return; }
       const name = macLeadsFilename("active").replace(/\.csv$/i, ".xls");
       downloadFile(name, "application/vnd.ms-excel", buildExcelXml(list));
-      toast("Excel file downloaded");
+      toast(isIOSLike() ? "Excel file ready" : "Excel file downloaded");
     });
     $("btn-clear").addEventListener("click", function () { $("clear-confirm").classList.add("show"); });
     $("btn-clear-no").addEventListener("click", function () { $("clear-confirm").classList.remove("show"); });
@@ -4756,6 +4937,17 @@ var qrcode = function() {
   }
 
   init();
+  (function () {
+    if (isIOSLike()) {
+      const h = $("ios-hint"); if (h) h.style.display = "block";
+      const b1 = $("btn-save-leads-mac"); if (b1) b1.textContent = "Save / share leads";
+      const b2 = $("btn-save-all-leads-mac"); if (b2) b2.textContent = "Save / share all properties";
+    }
+    try { localStorage.setItem("__ohr_t", "1"); localStorage.removeItem("__ohr_t"); }
+    catch (e) { setTimeout(function () { toast("This browser is blocking saving. Turn off Private Browsing, then reload."); }, 800); }
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+    if (/#agent$/.test(location.hash)) { $("btn-admin-entry").click(); }
+  })();
   </script>
 </body>
 </html>
