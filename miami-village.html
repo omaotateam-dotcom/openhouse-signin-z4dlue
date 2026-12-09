@@ -3189,7 +3189,7 @@ var qrcode = function() {
     property: Object.assign({
       "addressLine1": "2436 Miami Village Dr",
       "cityStateZip": "Miamisburg, OH 45342",
-      "listPrice": "$264,900",
+      "listPrice": "$254,900",
       "beds": "3",
       "baths": "2 full",
       "sqft": "1,243",
@@ -3290,7 +3290,7 @@ var qrcode = function() {
     ["beds", "baths", "sqft", "hoa", "taxes", "schoolDistrict", "yearBuilt"].forEach(function (k) {
       if (!hasValue(p[k]) && hasValue(d[k])) p[k] = d[k];
     });
-    if (!hasValue(p.listPrice) || trim(p.listPrice) === "$489,000") p.listPrice = d.listPrice;
+    if (!hasValue(p.listPrice) || trim(p.listPrice) === "$489,000" || trim(p.listPrice) === "$264,900") p.listPrice = d.listPrice;
   }
 
   function newPropertyId() {
